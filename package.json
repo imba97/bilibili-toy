@@ -1,7 +1,7 @@
 {
   "name": "bilibili-toy",
   "version": "0.1.12",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.25.1",
   "description": "Typed SDK for the Bilibili Toy platform creator APIs",
   "homepage": "https://github.com/imba97/bilibili-toy#readme",
   "bugs": {
@@ -42,10 +42,10 @@
     "release": "bumpp"
   },
   "devDependencies": {
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.11",
     "bumpp": "^12.3.0",
     "typescript": "^7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@^1.0.0",
-    "vite-plus": "^1.0.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@^8.3.8001",
+    "vite-plus": "^1.8.0"
   }
 }
