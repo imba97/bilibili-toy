@@ -5,7 +5,8 @@
 // used here — instead the test invokes `withRetry` with a tiny `baseDelayMs`
 // so the suite stays fast and timing-stable.
 
-import { describe, expect, it, vi } from 'vite-plus/test'
+/* eslint-disable prefer-promise-reject-errors -- SDK error envelopes may be plain objects. */
+import { describe, expect, it, vi } from 'vitest'
 import { isRetryableError, withRetry } from '../src/retry'
 
 describe('isRetryableError', () => {

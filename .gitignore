@@ -18,7 +18,7 @@ Thumbs.db
 *.log
 npm-debug.log*
 pnpm-debug.log*
-vp-debug.log*
+.eslintcache
 
 # Vite caches
 .vite/

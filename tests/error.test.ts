@@ -6,7 +6,7 @@
 // Pure functions — no `window.toy` stub needed. Covers all three SDK error shapes
 // (status / code+type / name) plus the cross-cutting helpers.
 
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vitest'
 import {
   ToyNotAvailableError,
   formatToyError,
@@ -17,7 +17,7 @@ import {
   toErrorMessage
 } from '../src/error'
 
-describe('ToyNotAvailableError', () => {
+describe('toyNotAvailableError', () => {
   it('is an Error subclass with the SDK prefix', () => {
     const err = new ToyNotAvailableError()
     expect(err).toBeInstanceOf(Error)

@@ -5,7 +5,7 @@
 // a fallback state instead of crashing. We don't exhaustively re-validate the
 // ToySDK types here — we just assert the documented "shape" per handler.
 
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vitest'
 import {
   authorProfileDefault,
   authorRelationDefault,

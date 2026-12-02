@@ -12,17 +12,15 @@ independently of any Toy application.
 
 ## Hard rules for AI agents
 
-- **Do NOT re-add monorepo glue.** No `packages/*`, no `pnpm-workspace.yaml`,
-  no `workspace:*` deps. This repo is `pnpm`-installable on its own.
-- **Run `vp check` before committing.** It runs Oxfmt + Oxlint + tsc and is fast.
-- **`vp pack` is the release build.** It produces `dist/index.mjs` + the
-  `dist/index.d.mts` ambient types. The Toy bundler reads these — if you
-  edit SDK sources without running `vp pack`, downstream consumers
-  (`bilibili-toy-starter` and any other Toy app) still get the previous
-  build.
+- **Keep the repo a single package.** No `packages/*` or `workspace:*` deps.
+  `pnpm-workspace.yaml` holds pnpm install settings for this package.
+- **Run `pnpm check` before committing.** It runs ESLint and TypeScript.
+- **`pnpm build` is the release build.** obuild emits `dist/index.mjs` and
+  `dist/index.d.mts`, then copies the official SDK declaration to `dist/types/`.
+  Rebuild after editing SDK sources so downstream Toy apps can use the changes.
 - **Release flow**: `bumpp` (commit + tag + push) triggers GitHub Actions
-  (`.github/workflows/release.yaml`), which runs `pnpm test`, `pnpm run
-  pack`, and `pnpm publish --access public --no-git-checks`.
+  (`.github/workflows/release.yaml`), which runs `pnpm test`, `pnpm build`,
+  and `pnpm publish --access public --no-git-checks`.
 - **Pure TS, zero runtime deps.** Don't add runtime dependencies. The whole
   point of this SDK is to be a thin, typed wrapper over `window.toy`.
 - **Don't create `toy.yaml`.** This repo has nothing to do with publishing
@@ -30,15 +28,17 @@ independently of any Toy application.
 
 ## Useful commands
 
-| Command          | What it does                                                  |
-| ---------------- | ------------------------------------------------------------- |
-| `pnpm dev`       | Watch build (vite-plus)                                       |
-| `pnpm build`     | Toy-style build (`vp build`)                                  |
-| `pnpm pack`      | Library build → `dist/index.mjs` + `dist/index.d.mts`         |
-| `pnpm test`      | Vitest across `tests/`                                        |
-| `pnpm check`     | Format + lint + type-check                                    |
-| `pnpm fmt`/`lint`/`staged` | Individual checks                                   |
-| `pnpm release`   | bumpp: bump version, commit, tag, push                        |
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Rebuild with obuild when SDK files change |
+| `pnpm build` | Build the library and declarations |
+| `pnpm run pack` | Alias for the library build |
+| `pnpm test` | Run Vitest across `tests/` |
+| `pnpm test:watch` | Run Vitest in watch mode |
+| `pnpm check` | Check formatting, lint and types |
+| `pnpm fmt` | Apply ESLint fixes |
+| `pnpm staged` | Apply ESLint fixes to staged files through nano-staged |
+| `pnpm release` | Bump the version, commit, tag and push with bumpp |
 
 ## Editing rules
 
@@ -46,8 +46,9 @@ independently of any Toy application.
 - Edit `src/types/toy-sdk.d.ts` only when the official Toy SDK gains new
   ambient declarations; the build copies this into `dist/types/`.
 - Do **not** edit anything under `dist/` — it's a build artifact.
-- Do **not** add `eslint`, `prettier`, or `tsdown.config.ts`. `vite-plus`
-  handles all of these through `vite.config.ts`.
+- Run standalone TypeScript scripts with `esno`.
+- Use `eslint.config.ts` for formatting and lint rules. ESLint skips the
+  vendored Toy declaration so the copy stays byte-for-byte identical.
 - Tests live under `tests/` mirroring `src/`. Do not put `.test.ts` files
   inside `src/` — the publish filter is just `["dist"]`, so tests can't
   leak into the published tarball, but keeping them separate keeps the

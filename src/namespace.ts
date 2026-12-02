@@ -44,7 +44,6 @@ function buildCapabilityProxy(
       if (prop === 'self' || prop === Symbol.toPrimitive) return undefined
       if (prop === 'sdkName') return cap.sdk
       if (!isProd) {
-        // eslint-disable-next-line no-console
         console.warn(
           `[bilibili-toy] ${namespaceName}.${methodName} 不是可读属性（按 method 调用，如 ${namespaceName}.${methodName}()）`
         )
@@ -108,6 +107,7 @@ function dispatch(
   const sdk = getSdk()
   const fn = (sdk as unknown as Record<string, unknown>)[cap.sdk]
   if (typeof fn !== 'function') {
+    // eslint-disable-next-line unicorn/prefer-type-error -- Preserve the missing-capability error type.
     throw new Error(`[bilibili-toy] window.toy.${cap.sdk} 不存在 —— 当前 Toy SDK 可能未实现该方法`)
   }
 

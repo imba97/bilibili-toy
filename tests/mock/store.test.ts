@@ -6,7 +6,7 @@
 // stub state between cases. We also exercise the LS error paths (quota /
 // disabled storage) by replacing `setItem` with a throwing impl.
 
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   MOCK_DEFAULT_USER_ID,
   clearPersistedMock,
@@ -48,7 +48,7 @@ function uninstallLS(): void {
   Reflect.deleteProperty(globalThis, 'localStorage')
 }
 
-describe('MOCK_DEFAULT_USER_ID', () => {
+describe('mOCK_DEFAULT_USER_ID', () => {
   it('is a positive integer', () => {
     expect(MOCK_DEFAULT_USER_ID).toBeGreaterThan(0)
     expect(Number.isInteger(MOCK_DEFAULT_USER_ID)).toBe(true)

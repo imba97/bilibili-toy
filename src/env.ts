@@ -12,12 +12,12 @@ export function detectToy(): ToySDK.Toy | null {
 /**
  * 当前是否运行在生产构建。
  *
- * tsdown / Vite 在打包时会静态替换 `process.env.NODE_ENV`，所以这里靠
- * 构建期常量推断。Node 单测 / SSR 环境下 `process` 可能未定义，做一次
- * typeof 兜底。dev 模式下打印 dev-only 警告。
+ * 应用构建器可以静态替换 `process.env.NODE_ENV`。浏览器中没有
+ * `process` 时走兜底，开发环境会打印诊断提示。
  */
 export const isProd: boolean = (() => {
   try {
+    // eslint-disable-next-line node/prefer-global/process -- Browser bundles replace this expression.
     return process.env.NODE_ENV === 'production'
   } catch {
     return false

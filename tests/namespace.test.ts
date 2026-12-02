@@ -11,7 +11,7 @@
 //
 // All tests inject 1ms latencies / backoffs to avoid real-time waits.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   HOST_READY_BACKOFF_MS,
   defineCapability,
@@ -79,7 +79,7 @@ describe('invokeWithHostBackoff', () => {
     expect(invoke).toHaveBeenCalledTimes(2)
   })
 
-  it('HOST_READY_BACKOFF_MS is the documented production ladder (200/400/800)', () => {
+  it('hOST_READY_BACKOFF_MS is the documented production ladder (200/400/800)', () => {
     expect(HOST_READY_BACKOFF_MS).toEqual([200, 400, 800])
   })
 
@@ -138,7 +138,7 @@ describe('defineCapability + defineNamespace', () => {
   it('override(key) returns the original builder so .mock(h) chains', async () => {
     toy.enableMock({ latencyMs: 1 })
     const ns = defineNamespace('ns', {
-      add: defineCapability<{ a: number; b: number }>('add').mock(() => ({ sum: -1 }))
+      add: defineCapability<{ a: number, b: number }>('add').mock(() => ({ sum: -1 }))
     })
     ns.override('add').mock((req) => ({ sum: req.a + req.b }))
     await expect(ns.add({ a: 2, b: 3 })).resolves.toEqual({ sum: 5 })

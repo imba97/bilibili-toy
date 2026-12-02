@@ -6,7 +6,7 @@
 // `isProd` is a build-time constant, but the file still imports it so we get
 // coverage that the export is callable and non-throwing in this environment.
 
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vitest'
 import { detectToy, isProd } from '../src/env'
 
 describe('detectToy', () => {

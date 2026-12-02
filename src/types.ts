@@ -7,6 +7,7 @@
 //   - 本文件描述 SDK 这层"namespace 描述符 + mock handler"的私有协议
 
 import type { MockCtx } from './mock/ctx'
+
 export type { MockCtx } from './mock/ctx'
 
 /**
@@ -34,12 +35,12 @@ type SdkMockRequest<K extends SdkMethod> = SdkArgs<K>['length'] extends 0 | 1
   ? SdkArgs<K>[0]
   : SdkArgs<K>
 
-type SdkMockResult<K extends SdkMethod> =
-  SdkResult<K> extends Promise<infer Value> ? Value | Promise<Value> : SdkResult<K>
+type SdkMockResult<K extends SdkMethod>
+  = SdkResult<K> extends Promise<infer Value> ? Value | Promise<Value> : SdkResult<K>
 
 /** 指定 mock 路由模式时，由官方签名校验是否需要同步或元组分发。 */
-export type SdkCapabilityMode<K extends SdkMethod> =
-  SdkResult<K> extends Promise<unknown>
+export type SdkCapabilityMode<K extends SdkMethod>
+  = SdkResult<K> extends Promise<unknown>
     ? SdkArgs<K>['length'] extends 0 | 1
       ? []
       : [mode: 'tuple']
@@ -81,7 +82,6 @@ export type AwaitedPromise<Resp = unknown> = Promise<Awaited<Resp>>
  * phantom field —— 仅承载 Resp 类型（让 defineNamespace 通过 builder 类型
  * 推导出 `(req?: Req) => Promise<Resp>`），运行时永远不会被读取。
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface CapabilityBuilder<Req = void, Resp = unknown> {
   /** window.toy 上的方法名 */
   readonly sdk: string

@@ -18,13 +18,13 @@
 // ────────────────────────────────────────────────────────────────────────
 // 通用：1×1 PNG base64（用于二维码 / 保存图片等图片类响应）
 // ────────────────────────────────────────────────────────────────────────
-const ONE_PX_PNG_DATAURL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEX///+nxBvIAAAAC0lEQVQI12NgAAIAAAUAAeImBZsAAAAASUVORK5CYII='
+const ONE_PX_PNG_DATAURL
+  = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAA1BMVEX///+nxBvIAAAAC0lEQVQI12NgAAIAAAUAAeImBZsAAAAASUVORK5CYII='
 
 /** mock 路由日志：集中一处 disable，避免 5 处散落 */
 const mockLog = (action: string, payload?: unknown): void => {
   // eslint-disable-next-line no-console
-  console.log('[toy:mock] ' + action, payload)
+  console.log(`[toy:mock] ${action}`, payload)
 }
 
 // ────────────────────────────────────────────────────────────────────────
@@ -48,8 +48,8 @@ export const sharePictureDefault = (req: ToySDK.SharePictureReq): void => {
 /** getQrCode：返回一个 1×1 占位图 + 当前 URL 作为二维码编码内容 */
 export const qrCodeDefault = (req: ToySDK.QrCodeReq): ToySDK.QrCodeResp => {
   const path = req?.path ?? 'index.html'
-  const url =
-    typeof location !== 'undefined'
+  const url
+    = typeof location !== 'undefined'
       ? new URL(path, location.href).toString()
       : `https://example.com/${path}`
   return { base64: ONE_PX_PNG_DATAURL, url }

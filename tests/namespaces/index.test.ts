@@ -9,7 +9,7 @@
 // Each namespace test installs a stub `window.toy` whose methods are spies
 // that return recognisable sentinel values, then exercises both branches.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toy, __resetForTests } from '../../src/toy'
 import { author } from '../../src/namespaces/author'
 import { cloud } from '../../src/namespaces/cloud'

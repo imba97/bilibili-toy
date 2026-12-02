@@ -5,7 +5,7 @@
 // Latency is kept small (1ms) for the timing test; logging is verified via
 // `console.log` spies which we restore after each test.
 
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMockCtx } from '../../src/mock/ctx'
 import { createMockStore } from '../../src/mock/store'
 

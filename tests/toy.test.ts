@@ -4,7 +4,7 @@
 // the mock-shared store accessor. Each test installs a stub `window.toy`
 // (or removes it) and restores the prior global at the end.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetForTests, getMockCtx, getMockStore, isMockEnabled, toy } from '../src/toy'
 
 type ToyWindow = { toy: Partial<ToySDK.Toy> }

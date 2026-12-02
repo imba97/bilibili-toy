@@ -3,7 +3,7 @@
 // mock 路由集成测试 —— 覆盖 enableMock → override → dispatch → handler → 错误归一
 // 整条链路；同时验证 disableMock 后回到透传（用 stub 替代 window.toy）。
 
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { toy, isMockEnabled, __resetForTests } from '../../src/toy'
 import { defineNamespace, defineCapability } from '../../src/namespace'
 
@@ -53,7 +53,7 @@ describe('mock dispatch integration', () => {
     toy.enableMock(FAST_LATENCY)
 
     const ns = defineNamespace('ns', {
-      add: defineCapability<{ a: number; b: number }>('add').mock(() => ({
+      add: defineCapability<{ a: number, b: number }>('add').mock(() => ({
         sum: -1
       }))
     })

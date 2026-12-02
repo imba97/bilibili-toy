@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { author, cloud, container, input, player, share, toy } from '../../src/index'
 import { normalizeToyError } from '../../src/error'
 import { getSharedStorageDefault } from '../../src/mock/shared-storage'
