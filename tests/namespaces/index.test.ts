@@ -191,7 +191,7 @@ describe('namespace wiring', () => {
       toy.enableMock({ latencyMs: 1 })
       const state = await container.state()
       expect(state.changedFields).toEqual([])
-      const off = await container.onChange(() => {})
+      const off = container.onChange(() => {})
       expect(typeof off).toBe('function')
       off()
       expect(await container.setMode({ immersive: true })).toBeUndefined()
@@ -214,7 +214,7 @@ describe('namespace wiring', () => {
         { getContainerState, onContainerChange, setContainerMode } as unknown as ToySDK.Toy,
         async () => {
           expect(await container.state()).toBe(sentinel)
-          const off = await container.onChange(() => {})
+          const off = container.onChange(() => {})
           // off is the unsubscribe function itself; calling it returns whatever
           // the platform returns ('cancelled' in this stub).
           expect(typeof off).toBe('function')

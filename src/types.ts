@@ -5,7 +5,6 @@
 // 设计：
 //   - ToySDK.* 是官方 d.ts 的形态（玩具平台协议），我们只消费
 //   - 本文件描述 SDK 这层"namespace 描述符 + mock handler"的私有协议
-//   - 当 ToySDK 改名 / 加字段时，本文件不动，只动 namespaces/* 内的 mock 返回
 
 import type { MockCtx } from './mock/ctx'
 export type { MockCtx } from './mock/ctx'
@@ -16,12 +15,39 @@ export type { MockCtx } from './mock/ctx'
  * - `sdk`: window.toy 上的方法名（透传）
  * - 真正的 mock handler 由 `defineCapability` 内部闭包持有，类型层不暴露
  *
- * 本接口不带 Req/Resp 泛型 —— 它是「描述」而不是「构建」，
- * Req/Resp 泛型只在 `CapabilityBuilder` / `MockHandler` 上有意义。
+ * `mode` 控制同步订阅和多参数 mock 的分发方式。
  */
+export type CapabilityMode = 'sync' | 'tuple'
+
 export interface Capability {
   /** window.toy 上的方法名 */
-  sdk: string
+  readonly sdk: string
+  readonly mode?: CapabilityMode
+  _getMock?(): MockHandler<never> | undefined
+}
+
+export type SdkMethod = keyof ToySDK.Toy
+type SdkArgs<K extends SdkMethod> = Parameters<ToySDK.Toy[K]>
+type SdkResult<K extends SdkMethod> = ReturnType<ToySDK.Toy[K]>
+
+type SdkMockRequest<K extends SdkMethod> = SdkArgs<K>['length'] extends 0 | 1
+  ? SdkArgs<K>[0]
+  : SdkArgs<K>
+
+type SdkMockResult<K extends SdkMethod> =
+  SdkResult<K> extends Promise<infer Value> ? Value | Promise<Value> : SdkResult<K>
+
+/** 指定 mock 路由模式时，由官方签名校验是否需要同步或元组分发。 */
+export type SdkCapabilityMode<K extends SdkMethod> =
+  SdkResult<K> extends Promise<unknown>
+    ? SdkArgs<K>['length'] extends 0 | 1
+      ? []
+      : [mode: 'tuple']
+    : [mode: 'sync']
+
+export interface SdkCapabilityBuilder<K extends SdkMethod> {
+  readonly sdk: K
+  mock(handler: (req: SdkMockRequest<K>, ctx: MockCtx) => SdkMockResult<K>): SdkCapabilityBuilder<K>
 }
 
 /**

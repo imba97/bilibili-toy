@@ -41,6 +41,10 @@ export const shareDefault = (req: ToySDK.ShareReq): void => {
   mockLog('share', req)
 }
 
+export const sharePictureDefault = (req: ToySDK.SharePictureReq): void => {
+  mockLog('sharePicture', req)
+}
+
 /** getQrCode：返回一个 1×1 占位图 + 当前 URL 作为二维码编码内容 */
 export const qrCodeDefault = (req: ToySDK.QrCodeReq): ToySDK.QrCodeResp => {
   const path = req?.path ?? 'index.html'
@@ -54,6 +58,11 @@ export const qrCodeDefault = (req: ToySDK.QrCodeReq): ToySDK.QrCodeResp => {
 /** saveImageToAlbum：dev 模式无真相册，返回空 localPath */
 export const saveImageDefault = (req: ToySDK.SaveImageReq): ToySDK.SaveImageResp => {
   mockLog('saveImageToAlbum', req)
+  return { localPath: '' }
+}
+
+export const saveMediaDefault = (req: ToySDK.SaveMediaReq): ToySDK.SaveMediaResp => {
+  mockLog('saveMediaToAlbum', req)
   return { localPath: '' }
 }
 
@@ -95,6 +104,15 @@ export const authorVideosDefault = (): ToySDK.AuthorVideosResp => ({
 })
 
 export const authorRelationDefault = (): ToySDK.AuthorRelationResp => ({ status: 'unsupported' })
+
+export const authorVideoRangeDefault = (): ToySDK.AuthorVideoRange => ({
+  items: [],
+  hasMore: false
+})
+
+export function annualReportDefault(): never {
+  throw Object.assign(new Error('[ToySDK] mock 环境暂无年报数据'), { type: 'unsupported' })
+}
 
 export const videoUserActionsDefault = (
   _req: ToySDK.VideoUserActionsReq
@@ -174,4 +192,12 @@ export const setContainerModeDefault = (req: ToySDK.SetContainerModeReq): void =
  */
 export const onContainerChangeDefault = (): (() => void) => () => {
   /* noop 取消 */
+}
+
+/** 在浏览器 mock 环境中用 pagehide 模拟一次页面关闭通知。 */
+export function onPageCloseDefault(listener: ToySDK.PageCloseListener): () => void {
+  const target = typeof window === 'undefined' ? undefined : window
+  const onClose = () => listener()
+  target?.addEventListener('pagehide', onClose, { once: true })
+  return () => target?.removeEventListener('pagehide', onClose)
 }

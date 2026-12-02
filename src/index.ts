@@ -17,7 +17,7 @@
 // --- toy 单例：平台本身能力 + 握手入口 ---
 export { toy } from './toy'
 
-// --- 8 个能力 namespace（骨架）---
+// --- 能力 namespace ---
 // 每个 namespace 都是可 override 的"绑定 API"：业务侧用 `xxx.override(key).mock(h)`
 // 注册业务专属 mock handler。不 override 时：
 //   - dev 模式：走内置空数据 mock（见 mock/defaults.ts）—— 业务侧不挂 mock 也能渲染
@@ -34,6 +34,8 @@ export { video } from './namespaces/video'
 export { share } from './namespaces/share'
 export { container } from './namespaces/container'
 export { media } from './namespaces/media'
+export { player } from './namespaces/player'
+export { input } from './namespaces/input'
 
 // --- mock 基础设施 ---
 // 业务侧写 src/mock/*.ts 时需要：

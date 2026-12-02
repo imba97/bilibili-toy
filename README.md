@@ -115,7 +115,7 @@ rank.override('list').mock(async (req, ctx) => {
 | ------------------------------------------- | ----------------------------------------------------------------------- |
 | `toy.enableMock({ latencyMs, mockUserId })` | 启用 mock，可选配置                                                     |
 | `toy.mockEnabled()`                         | 当前是否处于 mock 模式                                                  |
-| `toy.resetMock()`                           | 仅清空持久化数据，启用标志保持不变                                      |
+| `toy.resetMock()`                           | 重置 mock 状态并清空持久化数据，保留启用标志                            |
 | `toy.disableMock()`                         | 关闭 mock，恢复 namespace 调用到真实 RPC                                |
 | `persistCloud(store)`                       | 将 `store.cloud` 写入 `localStorage`（绕开 `cloud.set()` 时需手动调用） |
 
@@ -133,22 +133,30 @@ rank.override('list').mock(async (req, ctx) => {
 | `toy.enableMock(opts?)`  | 将 namespace 调用路由到 mock 处理器            |
 | `toy.disableMock()`      | 关闭 mock，恢复 namespace 调用到真实 RPC       |
 | `toy.mockEnabled()`      | 当前是否处于 mock 模式                         |
-| `toy.resetMock()`        | 清空持久化的 mock 数据，启用标志保持不变       |
+| `toy.resetMock()`        | 重置 mock 状态并清空持久化数据，保留启用标志   |
 
 ### Namespace 列表
 
-| Namespace   | 方法                                                                               |
-| ----------- | ---------------------------------------------------------------------------------- |
-| `rank`      | `submit(req)` · `list(req?)` · `me(req?)`                                          |
-| `cloud`     | `get(keys?)` · `set(items)` · `remove(keys)`                                       |
-| `user`      | `profile()`                                                                        |
-| `author`    | `profile()` · `videos(req)` · `relation()`                                         |
-| `video`     | `actions(req)`                                                                     |
-| `share`     | `navigate(req)` · `to(req)` · `qrCode(req?)` · `saveImage(req)` · `closeBrowser()` |
-| `container` | `onChange(cb)` · `state()` · `setMode(req)`                                        |
-| `media`     | `requestCamera(opts?)` · `requestMicrophone()` · `stopMedia(stream)`               |
+| Namespace   | 方法                                                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rank`      | `submit(req)` · `list(req?)` · `me(req?)`                                                                                                      |
+| `cloud`     | `get(keys?)` · `set(items)` · `remove(keys)` · `getShared(storageId, keys?)` · `setShared(storageId, items)` · `removeShared(storageId, keys)` |
+| `user`      | `profile()`                                                                                                                                    |
+| `author`    | `profile()` · `videos(req)` · `videoRange(req?)` · `relation()` · `annualReport(req)`                                                          |
+| `video`     | `actions(req)`                                                                                                                                 |
+| `share`     | `navigate(req)` · `to(req)` · `picture(req)` · `qrCode(req?)` · `saveImage(req)` · `saveMedia(req)` · `closeBrowser()`                         |
+| `container` | `onChange(cb)` · `onClose(cb)` · `state()` · `setMode(req)`                                                                                    |
+| `media`     | `requestCamera(opts?)` · `requestMicrophone()` · `stopMedia(stream)`                                                                           |
+| `player`    | `onChange(cb)` · `state()` · `setState(req)`                                                                                                   |
+| `input`     | `checkSafety(req)`                                                                                                                             |
 
 > 每个 namespace 都暴露 `override(key).mock(handler)` 用于注册 mock 处理器。覆盖目标会按 namespace 声明的能力做类型推导，因此处理器的 `req` 参数类型可被正确推断。
+
+`container.onChange`、`container.onClose` 和 `player.onChange` 同步返回取消函数。原来使用 `container.onChange(...).then(...)` 的调用方需要改为直接接收返回值。
+
+`cloud` 的共享存档方法采用官方参数顺序，mock 可用 `([storageId, keys], ctx)` 解构参数。默认 mock 将共享存档数据保存在当前页面内存中，按用户和存档 ID 隔离。
+
+`input.checkSafety` 的默认 mock 返回 `{ status: 'unavailable', passed: false }`，可用 `override('checkSafety')` 模拟其他结果。播放器和页面关闭通知在真实环境仅支持 B 站 App，页面关闭通知适合做清理，重要数据应在产生时写入存档。
 
 ---
 
@@ -174,7 +182,7 @@ try {
   } else if (isToyHostNotReady(err)) {
     // Toy 宿主尚未注入元数据，稍后重试
   } else if (isToyError(err)) {
-    // 通用 Toy 错误：可读取 err.status / err.code / err.name
+    // 通用 Toy 错误：可读取 err.status / err.code / err.name / err.saveReason
   } else {
     // 未知错误
   }

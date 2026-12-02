@@ -20,6 +20,8 @@ export interface ToyErrorLike {
   message?: string
   /** 媒体类能力的标准错误名 */
   name?: string
+  /** 保存媒体到相册失败的具体原因 */
+  saveReason?: string
 }
 
 /** window.toy 不可用（不在 Toy 容器内、SSR、加载超时等）时抛出 */
@@ -40,7 +42,7 @@ export function normalizeToyError(err: unknown): Error {
       wrapped.name = err.name
       // 显式拷贝 Toy SDK 错误的附加字段，避免 Object.assign 触发 getter
       // 副作用以及丢失不可枚举属性。
-      for (const key of ['type', 'code', 'status'] as const) {
+      for (const key of ['type', 'code', 'status', 'saveReason'] as const) {
         const value = (err as unknown as Record<string, unknown>)[key]
         if (value !== undefined) {
           ;(wrapped as unknown as Record<string, unknown>)[key] = value
