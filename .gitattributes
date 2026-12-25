@@ -1,0 +1,2 @@
+# Preserve the downloaded SDK declaration across Windows checkouts.
+src/types/toy-sdk.d.ts text eol=lf

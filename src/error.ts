@@ -2,10 +2,11 @@
 //
 // Toy SDK 错误的统一识别与展示。
 //
-// 官方 d.ts 中错误呈现三种形态：
+// 官方 SDK 常见错误字段：
 //   1. `status: ToyDataStatus`     —— 数据类能力（用户/作者/视频互动）
 //   2. `code: number`              —— 旧版 http_error envelope
 //   3. `name: string`              —— 媒体能力（BusinessDenied 等）
+//   4. `llmCode: LlmErrorCode`     —— AI 对话
 // 本文件只做"形态识别 + 文本归一化"，不判断"是否可重试"。
 // 重试判定在 `retry.ts` 里按 ToyDataStatus === 'unavailable' 二次过滤。
 
@@ -22,6 +23,8 @@ export interface ToyErrorLike {
   name?: string
   /** 保存媒体到相册失败的具体原因 */
   saveReason?: string
+  /** AI 对话失败的具体原因 */
+  llmCode?: ToySDK.LlmErrorCode
 }
 
 /** window.toy 不可用（不在 Toy 容器内、SSR、加载超时等）时抛出 */
@@ -33,7 +36,7 @@ export class ToyNotAvailableError extends Error {
 }
 
 /** 把任意错误归一化为带 [bilibili-toy] 前缀的 Error，方便定位。 */
-export function normalizeToyError(err: unknown): Error {
+export function normalizeToyError(err: unknown): Error & ToyErrorLike {
   if (err instanceof ToyNotAvailableError) return err
   if (err instanceof Error) {
     if (err.message.startsWith('[bilibili-toy]')) return err
@@ -42,7 +45,7 @@ export function normalizeToyError(err: unknown): Error {
       wrapped.name = err.name
       // 显式拷贝 Toy SDK 错误的附加字段，避免 Object.assign 触发 getter
       // 副作用以及丢失不可枚举属性。
-      for (const key of ['type', 'code', 'status', 'saveReason'] as const) {
+      for (const key of ['type', 'code', 'status', 'saveReason', 'llmCode'] as const) {
         const value = (err as unknown as Record<string, unknown>)[key]
         if (value !== undefined) {
           ;(wrapped as unknown as Record<string, unknown>)[key] = value
@@ -60,7 +63,7 @@ export function normalizeToyError(err: unknown): Error {
  *
  * 判定边界：以下任一命中即视为 Toy 错误（与 plan 决策 D 一致）：
  *   - `status` 字段存在
- *   - 同时有 `type` 与 `code`（旧版 envelope）
+ *   - `type` 为 `user_denied`，或同时有 `type` 与 `code`（旧版 envelope）
  *   - `name` 字段存在且为字符串
  *
  * 业务侧可根据需要进一步在 `shouldRetry` 中按字段细化。
@@ -68,6 +71,7 @@ export function normalizeToyError(err: unknown): Error {
 export function isToyError(err: unknown): err is ToyErrorLike {
   if (typeof err !== 'object' || err === null) return false
   const e = err as Record<string, unknown>
+  if (e.type === 'user_denied') return true
   if (typeof e.status === 'string') return true
   if (typeof e.name === 'string' && e.name.length > 0) return true
   if ('type' in e && typeof e.code === 'number') return true
@@ -78,7 +82,7 @@ export function isToyError(err: unknown): err is ToyErrorLike {
  * 判定 Toy 错误是否属于"用户拒绝 / 拿不到资料"这一类。
  *
  * 覆盖三种来源：
- *   - 数据类能力的 `ToyDataStatus === 'denied'` —— 用户在数据确认弹窗拒绝
+ *   - 数据确认被拒绝（`status === 'denied'` 或 `type === 'user_denied'`）
  *   - `unauthorized` / `unsupported` —— 同样无法拿到资料
  *   - 媒体类能力的 `error.name === 'BusinessDenied' | 'NotAllowedError'` —— 摄像头/麦克风被拒
  *
@@ -91,7 +95,7 @@ export function isToyError(err: unknown): err is ToyErrorLike {
  */
 export function isDeniedError(err: unknown): boolean {
   if (!isToyError(err)) return false
-  if (err.status === 'denied') return true
+  if (err.type === 'user_denied' || err.status === 'denied') return true
   if (err.status === 'unauthorized') return true
   if (err.status === 'unsupported') return true
   if (err.name === 'BusinessDenied' || err.name === 'NotAllowedError') return true

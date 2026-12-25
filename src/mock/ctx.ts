@@ -46,6 +46,12 @@ export function createMockCtx(opts: CreateMockCtxOptions): MockCtx {
       return new Promise<void>((resolve) => setTimeout(resolve, latencyMs))
     },
     log(namespace, method, req, resp) {
+      // 对话内容和身份令牌不写入开发日志。
+      if (namespace === 'llm' || (namespace === 'user' && method === 'identityToken')) {
+        // eslint-disable-next-line no-console
+        console.log(`[toy:mock] ${namespace}.${method}`)
+        return
+      }
       // 精简日志：仅打印 method + req，resp 在 toy.resetMock() 等管理场景由业务自己 console.log
       const reqStr = req === undefined ? '' : ` req=${safeStringify(req)}`
       // eslint-disable-next-line no-console

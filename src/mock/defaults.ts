@@ -139,7 +139,8 @@ export const rankListDefault = (): ToySDK.RankItem[] => []
 export const myRankDefault = (): ToySDK.MyRankResp => ({
   ranked: false,
   rank: 0,
-  score: 0
+  score: 0,
+  scoreNote: ''
 })
 
 // ────────────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-// filepath: packages/bilibili-toy/src/index.ts
+/// <reference path="./types/toy-sdk.d.ts" preserve="true" />
 //
 // 公开入口 —— 业务侧从这里导入。
 //
@@ -29,6 +29,8 @@ export { toy } from './toy'
 export { rank } from './namespaces/rank'
 export { cloud } from './namespaces/cloud'
 export { user } from './namespaces/user'
+export { charge } from './namespaces/charge'
+export { llm } from './namespaces/llm'
 export { author } from './namespaces/author'
 export { video } from './namespaces/video'
 export { share } from './namespaces/share'
@@ -53,6 +55,7 @@ export { withRetry, isRetryableError } from './retry'
 export type { ToyErrorLike } from './error'
 export {
   isToyError,
+  isToyHostNotReady,
   isDeniedError,
   formatToyError,
   toErrorMessage,

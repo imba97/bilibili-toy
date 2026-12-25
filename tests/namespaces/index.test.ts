@@ -92,7 +92,7 @@ describe('namespace wiring', () => {
       toy.enableMock({ latencyMs: 1 })
       expect((await rank.submit({ score: 7 })).score).toBe(0)
       expect(await rank.list()).toEqual([])
-      expect(await rank.me()).toEqual({ ranked: false, rank: 0, score: 0 })
+      expect(await rank.me()).toEqual({ ranked: false, rank: 0, score: 0, scoreNote: '' })
     })
 
     it('mock disabled → forwards to submitScore / getRankList / getMyRank with correct args', async () => {

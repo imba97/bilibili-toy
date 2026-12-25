@@ -19,7 +19,7 @@
 
 - 🎯 **零运行时依赖** — 纯 TypeScript 实现，体积小、不污染依赖图
 - 🍃 **扁平 API** — `import { rank, cloud, user } from 'bilibili-toy'`，开箱即用
-- ⚡ **Proxy 动态转发** — 底层 SDK 新增方法无需改动封装，类型自动更新
+- ⚡ **Proxy 动态转发** — 保留宿主调用上下文，支持异步请求和同步取消订阅
 - 🧪 **Mock 覆盖钩子** — 每个 namespace 方法都支持 `xxx.override(key).mock(handler)`
 - 💾 **持久化 mock 存储** — 基于 `Map` 的 KV，自动写入 `localStorage`
 - 🔁 **宿主就绪重试** — 对 `toy id not available on host` 竞态透明退避
@@ -63,6 +63,14 @@ yarn add bilibili-toy
 
 > **Node ≥ 18** · **TypeScript ≥ 5.0** · 零运行时依赖
 
+在 Toy 页面的 `<head>` 中加载[官方 JS SDK](https://www.bilibili.com/toy/publish/sdk)。导入本库会自动加载配套的 `ToySDK` 类型声明。
+
+```html
+<script src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js"></script>
+```
+
+发布 Toy 应用时，可用[官方 CLI](https://www.bilibili.com/toy/publish/sdk/cli) 的 `toy token create <toy-id>` 创建 Deploy Token，将它存为 CI 密钥 `TOY_SESSION_TOKEN`，只在发布步骤使用。不要将发布凭证打包进前端。
+
 ---
 
 ## 快速开始
@@ -86,17 +94,20 @@ await cloud.set({ key: 'value' }) // 写入云端 KV
 
 ## Mock 覆盖钩子
 
-> 开发 / 预览模式下 **完全不发起真实 RPC**。开一个开关、注册几个处理器，即可获得数据完整的 UI，无需任何网络访问。
+> 启用 Mock 后，有处理器的方法会在本地执行。媒体设备方法默认透传，`toy.ready()` 和 `toy.isSupport()` 仍依赖真实宿主。
 
 ```ts
-import { toy, rank, MOCK_DEFAULT_USER_ID } from 'bilibili-toy'
-import { getMockOthers } from './data'
+import { toy, rank } from 'bilibili-toy'
 
 toy.enableMock() // 将 namespace 调用路由到 mock
 
-rank.override('list').mock(async (req, ctx) => {
-  const me = { rank: 0, score: ctx.store.cloud.get('ci_total'), mid: MOCK_DEFAULT_USER_ID }
-  return [...getMockOthers(), me].sort((a, b) => b.score - a.score).slice(0, req?.limit ?? 10)
+rank.override('info').mock((req, ctx) => {
+  const score = Number(ctx.store.cloud.get('ci_total') ?? 0)
+  const scoreNote = req?.withScoreNote ? '连续签到' : ''
+  return {
+    total: 1,
+    list: [{ rank: 1, score, nickname: '测试用户', avatar: '', scoreNote }]
+  }
 })
 ```
 
@@ -104,7 +115,7 @@ rank.override('list').mock(async (req, ctx) => {
 
 | 字段                   | 说明                                                              |
 | ---------------------- | ----------------------------------------------------------------- |
-| `store`                | 共享 `MockStore`（`cloud: Map`、`rank: RankState`、`mockUserId`） |
+| `store`                | 共享 `MockStore`（`cloud: Map`、`mockUserId`） |
 | `mockUserId`           | 当前 mock 用户 mid（等价于 `ctx.store.mockUserId`）               |
 | `delay()`              | 在 `latencyMs`（默认 80ms）后 resolve — 模拟一次 RPC              |
 | `log(ns, m, r, resp?)` | 在控制台打印 `[toy:mock] ns.method req=…`                         |
@@ -139,9 +150,11 @@ rank.override('list').mock(async (req, ctx) => {
 
 | Namespace   | 方法                                                                                                                                           |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rank`      | `submit(req)` · `list(req?)` · `me(req?)`                                                                                                      |
+| `rank`      | `submit(req)` · `list(req?)` · `info(req?)` · `me(req?)` · `clear(req?)` |
 | `cloud`     | `get(keys?)` · `set(items)` · `remove(keys)` · `getShared(storageId, keys?)` · `setShared(storageId, items)` · `removeShared(storageId, keys)` |
-| `user`      | `profile()`                                                                                                                                    |
+| `user`      | `profile()` · `identityToken()` · `tribeeMembership(req)` |
+| `charge`    | `getUnlock(req)` · `openPanel(req)` · `onUnlockChange(cb)` |
+| `llm`       | `chat(req)` |
 | `author`    | `profile()` · `videos(req)` · `videoRange(req?)` · `relation()` · `annualReport(req)`                                                          |
 | `video`     | `actions(req)`                                                                                                                                 |
 | `share`     | `navigate(req)` · `to(req)` · `picture(req)` · `qrCode(req?)` · `saveImage(req)` · `saveMedia(req)` · `closeBrowser()`                         |
@@ -152,7 +165,13 @@ rank.override('list').mock(async (req, ctx) => {
 
 > 每个 namespace 都暴露 `override(key).mock(handler)` 用于注册 mock 处理器。覆盖目标会按 namespace 声明的能力做类型推导，因此处理器的 `req` 参数类型可被正确推断。
 
-`container.onChange`、`container.onClose` 和 `player.onChange` 同步返回取消函数。原来使用 `container.onChange(...).then(...)` 的调用方需要改为直接接收返回值。
+`container.onChange`、`container.onClose`、`player.onChange` 和 `charge.onUnlockChange` 同步返回取消函数。
+
+- 排行榜支持榜位 1～5。`rank.info({ board: 5, withScoreNote: true })` 返回 `{ list, total }`，其中参与人数不受 `limit` 限制。旧宿主返回 `unsupported` 时可降级调用 `rank.list()`。自定义 `RankItem` 和 `MyRankResp` 需要补上 `scoreNote`，没有说明时填空字符串。`rank.clear({ boards: [1, 5] })` 清除本人在所选榜位的所有周期成绩。
+- 用户等级 `level` 缺失表示未知，和 LV0 分开处理。`user.tribeeMembership({ tribeeId: 86 })` 查询站友身份。`user.identityToken()` 返回的令牌交给服务端验证，默认 Mock 会拒绝签发。
+- 充电金额 `minPrice` 单位为分。先查询解锁状态，在点击事件中调用 `charge.openPanel({ minPrice: 600 })`。拉起面板后，只有查询或监听返回 `status === 'ok' && data?.unlocked === true` 才能放行。
+- AI 对话通过 `llm.chat({ messages: [{ role: 'user', content: '你好' }] })` 调用。请先用 `await toy.isSupport('llmChat')` 探测支持情况。默认 Mock 抛出 `no_credential`，可用 `llm.override('chat').mock(...)` 提供测试响应。
+- 跳转支持直播、番剧、小店、收藏集等目标。可提前用 `await toy.isSupport('navigate.live')` 探测，在点击事件中调用 `share.navigate({ type: 'live', id: '123' })`。
 
 `cloud` 的共享存档方法采用官方参数顺序，mock 可用 `([storageId, keys], ctx)` 解构参数。默认 mock 将共享存档数据保存在当前页面内存中，按用户和存档 ID 隔离。
 
@@ -164,6 +183,7 @@ rank.override('list').mock(async (req, ctx) => {
 
 ```ts
 import {
+  rank,
   ToyNotAvailableError,
   isToyError,
   isDeniedError,
@@ -182,7 +202,7 @@ try {
   } else if (isToyHostNotReady(err)) {
     // Toy 宿主尚未注入元数据，稍后重试
   } else if (isToyError(err)) {
-    // 通用 Toy 错误：可读取 err.status / err.code / err.name / err.saveReason
+    // 可读取 err.type / err.status / err.code / err.name / err.saveReason / err.llmCode
   } else {
     // 未知错误
   }
@@ -229,7 +249,6 @@ import {
   MOCK_DEFAULT_USER_ID,
   persistCloud,
   type CloudKV,
-  type RankState,
   type MockStore
 } from 'bilibili-toy'
 ```

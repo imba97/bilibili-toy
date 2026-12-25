@@ -108,7 +108,7 @@ describe('rank defaults', () => {
 
   it('myRank: ranked: false + rank 0 + score 0', () => {
     const r = myRankDefault()
-    expect(r).toEqual({ ranked: false, rank: 0, score: 0 })
+    expect(r).toEqual({ ranked: false, rank: 0, score: 0, scoreNote: '' })
   })
 })
 
